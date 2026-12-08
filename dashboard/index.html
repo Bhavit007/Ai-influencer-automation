@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Influencer Studio</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e6e3dc; --accent:#d6336c; --ok:#2f9e44; --warn:#e8590c; --bad:#c92a2a; --info:#1c7ed6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:18px 28px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { font-size:18px; margin:0; }
+  .conn { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--bad); }
+  .dot.on { background:var(--ok); }
+  main { display:grid; grid-template-columns: 420px 1fr; gap:24px; padding:24px 28px; max-width:1200px; margin:0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .card h2 { font-size:15px; margin:0 0 14px; }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:28px 16px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
+  .drop.over, .drop:hover { border-color:var(--accent); color:var(--ink); }
+  .drop video { width:100%; max-height:340px; border-radius:8px; background:#000; }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin-top:10px; overflow:hidden; display:none; }
+  .bar div { height:100%; width:0; background:var(--accent); transition:width .2s; }
+  label { display:block; font-size:13px; font-weight:600; margin:16px 0 6px; }
+  textarea, input[type=text], input[type=datetime-local] { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  textarea { min-height:110px; resize:vertical; }
+  .count { font-size:12px; color:var(--muted); text-align:right; margin-top:4px; }
+  .count.bad { color:var(--bad); }
+  .when { display:flex; gap:8px; margin-top:6px; }
+  .when button { flex:1; padding:9px; border:1px solid var(--line); background:#fff; border-radius:8px; font:inherit; cursor:pointer; }
+  .when button.on { border-color:var(--ink); background:var(--ink); color:#fff; }
+  #when-time { margin-top:8px; display:none; }
+  .go { width:100%; margin-top:18px; padding:12px; border:0; border-radius:9px; background:var(--accent); color:#fff; font:600 15px system-ui, sans-serif; cursor:pointer; }
+  .go:disabled { opacity:.45; cursor:not-allowed; }
+  .msg { font-size:13px; margin-top:10px; min-height:18px; }
+  .msg.bad { color:var(--bad); } .msg.ok { color:var(--ok); }
+  .post { display:grid; grid-template-columns:64px 1fr auto; gap:14px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+  .post:first-child { border-top:0; }
+  .post video { width:64px; height:96px; object-fit:cover; border-radius:6px; background:#000; }
+  .post .cap { font-size:14px; white-space:pre-wrap; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .post .meta { font-size:12px; color:var(--muted); margin-top:4px; }
+  .post .err { font-size:12px; color:var(--bad); margin-top:4px; }
+  .pill { font-size:12px; font-weight:600; padding:3px 10px; border-radius:20px; white-space:nowrap; }
+  .posted { background:#ebfbee; color:var(--ok); } .failed { background:#fff5f5; color:var(--bad); }
+  .posting { background:#e7f5ff; color:var(--info); } .scheduled { background:#f3f0ff; color:#6741d9; } .waiting { background:#fff4e6; color:var(--warn); }
+  .right { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .right a, .right button { font-size:12px; }
+  .right button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 10px; cursor:pointer; }
+  .empty { color:var(--muted); font-size:14px; }
+  .row { display:flex; justify-content:space-between; align-items:center; margin:16px 0 6px; }
+  .row label { margin:0; }
+  .ai { border:1px solid var(--line); background:#fff; border-radius:7px; padding:5px 10px; font:600 12px system-ui, sans-serif; cursor:pointer; }
+  .ai:disabled { opacity:.45; cursor:not-allowed; }
+  .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .right .del { color:var(--muted); }
+  .tabs { display:flex; gap:6px; }
+  .tabs button { border:0; background:transparent; padding:8px 14px; border-radius:8px; font:600 14px system-ui, sans-serif; color:var(--muted); cursor:pointer; }
+  .tabs button.on { background:var(--bg); color:var(--ink); }
+  .status-line { display:flex; align-items:center; gap:8px; font-size:13px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; margin-bottom:14px; }
+  .status-line button { margin-left:auto; }
+  .small { border:1px solid var(--line); background:#fff; border-radius:7px; padding:5px 10px; font:600 12px system-ui, sans-serif; cursor:pointer; }
+  select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .frame-prev { max-width:100%; max-height:180px; border-radius:8px; display:block; margin:8px auto 0; }
+  .clips { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .clip { display:flex; flex-direction:column; gap:6px; align-items:center; }
+  .clip video { width:110px; height:196px; object-fit:cover; border-radius:8px; background:#000; }
+  .job { padding:14px 0; border-top:1px solid var(--line); }
+  .job:first-child { border-top:0; }
+  .job .cap { font-size:14px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+  .job .err { font-size:12px; color:var(--bad); margin-top:6px; }
+  .job-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+  .queued { background:#fff4e6; color:var(--warn); } .generating { background:#e7f5ff; color:var(--info); } .done { background:#ebfbee; color:var(--ok); }
+  .btns { display:flex; gap:8px; margin-top:18px; }
+  .btns .go { margin-top:0; }
+  .ghost { flex:0 0 auto; width:auto; padding:12px 16px; border:1px solid var(--line); border-radius:9px; background:#fff; font:600 14px system-ui, sans-serif; cursor:pointer; }
+  details { margin-top:18px; } summary { cursor:pointer; font-size:13px; color:var(--muted); }
+  pre { font-size:12px; background:#fafaf8; border:1px solid var(--line); border-radius:8px; padding:10px; max-height:220px; overflow:auto; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Influencer Studio</h1>
+  <nav class="tabs"><button class="on" data-tab="video">1 · Generate video</button><button data-tab="post">2 · Post to Instagram</button></nav>
+  <div class="conn"><span class="dot" id="dot"></span><span id="conn">Checking…</span></div>
+</header>
+<main id="tab-post" style="display:none">
+  <section class="card">
+    <h2>New post</h2>
+    <div class="drop" id="drop">
+      <div id="drop-text"><strong>Drop a clip here</strong><br>or click to choose an MP4 (vertical 9:16)</div>
+    </div>
+    <input type="file" id="file" accept="video/mp4,video/quicktime" hidden>
+    <div class="bar" id="bar"><div></div></div>
+
+    <label for="note">What's the clip about? <span style="font-weight:400;color:var(--muted)">(optional, helps Claude)</span></label>
+    <input type="text" id="note" placeholder="Naina complaining that Monday came too fast">
+
+    <div class="row">
+      <label for="caption">Caption</label>
+      <button type="button" class="ai" id="ai" disabled>✨ Write with Claude</button>
+    </div>
+    <textarea id="caption" placeholder="Leave empty and Claude writes it when you post"></textarea>
+
+    <label for="hashtags">Hashtags</label>
+    <input type="text" id="hashtags" placeholder="#desi #relatable #chai">
+    <div class="count" id="count">0 / 2200 · 0 / 30 hashtags</div>
+
+    <label>When</label>
+    <div class="when">
+      <button type="button" class="on" data-when="now">Post now</button>
+      <button type="button" data-when="later">Schedule</button>
+    </div>
+    <input type="datetime-local" id="when-time">
+
+    <button class="go" id="go" disabled>Post now</button>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Posts</h2>
+    <div id="list"><p class="empty">Nothing posted yet.</p></div>
+    <details><summary>Activity log</summary><pre id="log"></pre></details>
+  </section>
+</main>
+
+<main id="tab-video">
+  <section class="card">
+    <h2>New video (Google Flow · Veo)</h2>
+    <div class="status-line"><span class="dot" id="fdot"></span><span id="fconn">Checking Flow…</span><button class="small" id="open-chrome">Open Flow Chrome</button></div>
+
+    <label for="vchar">Character <span style="font-weight:400;color:var(--muted)">(optional, for Claude)</span></label>
+    <select id="vchar"><option value="">None</option></select>
+
+    <div class="row">
+      <label for="vprompt">Video prompt</label>
+      <button type="button" class="ai" id="vai" disabled>✨ Write with Claude</button>
+    </div>
+    <textarea id="vprompt" placeholder="A short idea is fine (e.g. 'she complains Monday came too fast, on a Mumbai rooftop'), then press Write with Claude for a full Veo prompt"></textarea>
+
+    <label>Start image <span style="font-weight:400;color:var(--muted)">(optional, e.g. the character's face)</span></label>
+    <div class="drop" id="vdrop"><div><strong>Drop an image</strong> or click to choose</div></div>
+    <input type="file" id="vfile" accept="image/*" hidden>
+
+    <div class="btns">
+      <button class="ghost" id="vtest" title="Types the prompt into Flow without generating, so you can check it works. No credits.">Test (no credits)</button>
+      <button class="go" id="vgo" disabled>Generate video</button>
+    </div>
+    <div class="msg" id="vmsg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Videos</h2>
+    <div id="vlist"><p class="empty">No videos yet.</p></div>
+    <details><summary>Activity log</summary><pre id="vlog"></pre></details>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let uploadedFile = null, currentFile = null, when = 'now', claudeOn = false;
+
+// ---------- upload ----------
+const drop = $('drop'), fileInput = $('file');
+drop.onclick = () => fileInput.click();
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); };
+fileInput.onchange = () => { if (fileInput.files[0]) upload(fileInput.files[0]); fileInput.value = ''; }; // reset so the same file can be picked again
+
+function upload(file) {
+  uploadedFile = null; currentFile = file; refreshButton();
+  drop.innerHTML = `<video src="${URL.createObjectURL(file)}" controls muted></video>`;
+  const bar = $('bar'), fill = bar.firstElementChild;
+  bar.style.display = 'block'; fill.style.width = '0';
+  setMsg(`Uploading ${file.name}…`);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload');
+  xhr.setRequestHeader('x-filename', encodeURIComponent(file.name));
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) fill.style.width = `${(e.loaded / e.total) * 100}%`; };
+  xhr.onload = () => {
+    const r = JSON.parse(xhr.responseText || '{}');
+    if (xhr.status !== 200) return setMsg(r.error || 'Upload failed', 'bad');
+    uploadedFile = r.file; fill.style.width = '100%';
+    setMsg('Clip ready.', 'ok'); refreshButton();
+  };
+  xhr.onerror = () => setMsg('Upload failed. Is the dashboard window still open?', 'bad');
+  xhr.send(file);
+}
+
+// ---------- Claude caption ----------
+// Grabs one frame (about 1 s in) from the chosen clip as a small JPEG for Claude to look at.
+function grabFrame(file) {
+  return new Promise((resolve) => {
+    const v = document.createElement('video');
+    v.muted = true; v.src = URL.createObjectURL(file);
+    v.onloadedmetadata = () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); };
+    v.onseeked = () => {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = Math.round(512 * v.videoHeight / v.videoWidth) || 910;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+    };
+    v.onerror = () => resolve(null);
+  });
+}
+
+async function writeWithClaude() {
+  if (!currentFile) return false;
+  $('ai').disabled = true; setMsg('Claude is writing the caption…');
+  try {
+    const image = await grabFrame(currentFile);
+    const res = await fetch('/api/caption', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image, note: $('note').value }) });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error);
+    $('caption').value = r.caption;
+    if (!$('hashtags').value.trim()) $('hashtags').value = r.hashtags;
+    refreshCount(); setMsg('Caption written by Claude. Edit it if you like.', 'ok');
+    return true;
+  } catch (err) {
+    setMsg(`Claude couldn't write the caption: ${err.message}`, 'bad');
+    return false;
+  } finally { refreshButton(); }
+}
+$('ai').onclick = writeWithClaude;
+
+// ---------- caption counter ----------
+function counts() {
+  const text = [$('caption').value, $('hashtags').value].filter(Boolean).join('\n\n');
+  const tags = (text.match(/#[\p{L}\p{N}_]+/gu) || []).length;
+  return { len: text.length, tags, ok: text.length <= 2200 && tags <= 30 };
+}
+function refreshCount() {
+  const c = counts();
+  $('count').textContent = `${c.len} / 2200 · ${c.tags} / 30 hashtags`;
+  $('count').className = 'count' + (c.ok ? '' : ' bad');
+  refreshButton();
+}
+$('caption').oninput = refreshCount; $('hashtags').oninput = refreshCount;
+
+// ---------- when ----------
+document.querySelectorAll('.when button').forEach((b) => b.onclick = () => {
+  when = b.dataset.when;
+  document.querySelectorAll('.when button').forEach((x) => x.classList.toggle('on', x === b));
+  $('when-time').style.display = when === 'later' ? 'block' : 'none';
+  refreshButton();
+});
+$('when-time').oninput = refreshButton;
+
+function refreshButton() {
+  const timeOk = when === 'now' || ($('when-time').value && new Date($('when-time').value) > new Date());
+  $('go').disabled = !uploadedFile || !counts().ok || !timeOk;
+  $('ai').disabled = !currentFile || !claudeOn;
+  $('go').textContent = when === 'now' ? 'Post now' : 'Schedule post';
+}
+
+// ---------- submit ----------
+$('go').onclick = async () => {
+  $('go').disabled = true;
+  const postedFile = currentFile;
+  if (!$('caption').value.trim() && claudeOn && !(await writeWithClaude())) return;
+  const res = await fetch('/api/posts', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ file: uploadedFile, caption: $('caption').value, hashtags: $('hashtags').value, post_at: when === 'later' ? $('when-time').value : '' }),
+  });
+  const r = await res.json();
+  if (!res.ok) { setMsg(r.error, 'bad'); refreshButton(); return; }
+  setMsg(when === 'now' ? 'Posting… watch the list on the right.' : 'Scheduled. Keep the dashboard window open until then.', 'ok');
+  load();
+  if (currentFile !== postedFile) return; // a new clip was picked meanwhile: keep it
+  uploadedFile = null; currentFile = null; $('caption').value = ''; $('note').value = ''; $('hashtags').value = ''; $('bar').style.display = 'none';
+  drop.innerHTML = '<div><strong>Drop a clip here</strong><br>or click to choose an MP4 (vertical 9:16)</div>';
+  refreshCount();
+};
+
+function setMsg(text, kind = '') { $('msg').textContent = text; $('msg').className = 'msg ' + kind; }
+
+// ---------- list ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const LABEL = { posted: 'Posted', failed: 'Failed', posting: 'Posting…', scheduled: 'Scheduled', waiting: 'Up next' };
+
+async function load() {
+  const r = await fetch('/api/queue').then((x) => x.json()).catch(() => null);
+  if (!r) { $('dot').className = 'dot'; $('conn').textContent = 'Dashboard stopped: double-click "Start Dashboard.bat"'; return; }
+  claudeOn = r.claude; refreshButton();
+  $('dot').className = 'dot' + (r.ready ? ' on' : '');
+  $('conn').textContent = r.ready ? (r.busy ? 'Connected · posting…' : 'Connected to Instagram') : 'Add IG_ACCESS_TOKEN and IG_USER_ID to .env';
+  $('log').textContent = r.logs.join('\n');
+  $('list').innerHTML = r.rows.length ? r.rows.map((p) => `
+    <div class="post">
+      ${p.file ? `<video src="/clips/${encodeURIComponent(p.file.split('/').pop())}" muted preload="metadata"></video>` : '<div></div>'}
+      <div>
+        <div class="cap">${esc(p.caption) || '<em>No caption</em>'}</div>
+        <div class="meta">${[esc(p.hashtags), p.post_at && esc(new Date(p.post_at.replace(' ', 'T')).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))].filter(Boolean).join(' · ')}</div>
+        ${p.error ? `<div class="err">${esc(p.error)}</div>` : ''}
+      </div>
+      <div class="right">
+        <span class="pill ${p.status}">${LABEL[p.status] || p.status}</span>
+        ${p.permalink ? `<a href="${esc(p.permalink)}" target="_blank" rel="noopener">View on Instagram</a>` : ''}
+        ${p.status === 'failed' ? `<button onclick="retry('${esc(p.id)}')">Retry</button>` : ''}
+        ${p.status !== 'posting' ? `<button class="del" onclick="removePost('${esc(p.id)}', '${p.status}')">${p.status === 'posted' ? 'Remove from list' : 'Delete'}</button>` : ''}
+      </div>
+    </div>`).join('') : '<p class="empty">Nothing posted yet.</p>';
+}
+async function removePost(id, status) {
+  const q = status === 'posted' ? 'Remove this from the list? (The Reel stays on Instagram.)' : 'Delete this post from the queue? It will not be posted.';
+  if (!confirm(q)) return;
+  const res = await fetch('/api/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  if (!res.ok) alert((await res.json()).error);
+  load();
+}
+async function retry(id) {
+  await fetch('/api/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  load();
+}
+load(); setInterval(load, 4000);
+
+// =================== tabs ===================
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+function showTab(name) {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === name));
+  $('tab-post').style.display = name === 'post' ? '' : 'none';
+  $('tab-video').style.display = name === 'video' ? '' : 'none';
+}
+
+// =================== video tab ===================
+let vFrame = null, vClaude = false, vReady = false;
+const vmsg = (t, k = '') => { $('vmsg').textContent = t; $('vmsg').className = 'msg ' + k; };
+const post = (u, body) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+
+$('open-chrome').onclick = async () => { await post('/api/flow/chrome'); vmsg('Chrome is opening. Sign in to Google there the first time, then leave it open.', 'ok'); };
+
+const vdrop = $('vdrop'), vfile = $('vfile');
+vdrop.onclick = () => vfile.click();
+vdrop.ondragover = (e) => { e.preventDefault(); vdrop.classList.add('over'); };
+vdrop.ondragleave = () => vdrop.classList.remove('over');
+vdrop.ondrop = (e) => { e.preventDefault(); vdrop.classList.remove('over'); if (e.dataTransfer.files[0]) uploadFrame(e.dataTransfer.files[0]); };
+vfile.onchange = () => { if (vfile.files[0]) uploadFrame(vfile.files[0]); vfile.value = ''; };
+function uploadFrame(file) {
+  vdrop.innerHTML = `<img class="frame-prev" src="${URL.createObjectURL(file)}"><div class="hint">Uploading…</div>`;
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload?kind=image');
+  xhr.setRequestHeader('x-filename', encodeURIComponent(file.name));
+  xhr.onload = () => {
+    const r = JSON.parse(xhr.responseText || '{}');
+    if (xhr.status !== 200) return vmsg(r.error || 'Upload failed', 'bad');
+    vFrame = r.file;
+    vdrop.querySelector('.hint').innerHTML = 'Start image ready · <a href="#" id="vclear">remove</a>';
+    $('vclear').onclick = (e) => { e.preventDefault(); e.stopPropagation(); vFrame = null; vdrop.innerHTML = '<div><strong>Drop an image</strong> or click to choose</div>'; };
+  };
+  xhr.send(file);
+}
+
+function vRefresh() {
+  $('vgo').disabled = !$('vprompt').value.trim() || !vReady;
+  $('vtest').disabled = !$('vprompt').value.trim() || !vReady;
+  $('vai').disabled = !$('vprompt').value.trim() || !vClaude;
+}
+$('vprompt').oninput = vRefresh;
+
+$('vai').onclick = async () => {
+  $('vai').disabled = true; vmsg('Claude is writing the Veo prompt…');
+  const res = await post('/api/flow/prompt', { idea: $('vprompt').value, character: $('vchar').value });
+  const r = await res.json();
+  if (!res.ok) vmsg(r.error, 'bad'); else { $('vprompt').value = r.prompt; vmsg('Prompt written by Claude. Edit it if you like.', 'ok'); }
+  vRefresh();
+};
+
+async function submitVideo(test) {
+  $('vgo').disabled = $('vtest').disabled = true;
+  const res = await post('/api/flow/jobs', { prompt: $('vprompt').value, character: $('vchar').value, start_frame: vFrame, test });
+  const r = await res.json();
+  if (!res.ok) { vmsg(r.error, 'bad'); vRefresh(); return; }
+  if (test) { vmsg('Typing the prompt into the Flow Chrome window. Check it there; nothing is generated.', 'ok'); vRefresh(); return; }
+  vmsg('Added. Flow is generating it; this takes a few minutes. Keep the Flow Chrome window open.', 'ok');
+  $('vprompt').value = ''; vFrame = null; vdrop.innerHTML = '<div><strong>Drop an image</strong> or click to choose</div>';
+  vRefresh(); loadVideos();
+}
+$('vgo').onclick = () => submitVideo(false);
+$('vtest').onclick = () => submitVideo(true);
+
+// Sends a finished clip to the Post tab, ready for caption + Post.
+async function useForPost(file) {
+  showTab('post');
+  const name = file.split('/').pop();
+  const blob = await fetch('/clips/' + encodeURIComponent(name)).then((r) => r.blob());
+  currentFile = new File([blob], name, { type: 'video/mp4' });
+  uploadedFile = file;
+  drop.innerHTML = `<video src="/clips/${encodeURIComponent(name)}" controls muted></video>`;
+  $('bar').style.display = 'none';
+  setMsg('Clip ready. Add a caption (or leave it empty for Claude) and press Post.', 'ok');
+  refreshButton();
+}
+
+const VLABEL = { queued: 'Waiting', generating: 'Generating…', done: 'Done', failed: 'Failed' };
+async function loadVideos() {
+  const r = await fetch('/api/flow').then((x) => x.json()).catch(() => null);
+  if (!r) return;
+  vClaude = r.claude; vReady = r.chrome && r.project;
+  $('fdot').className = 'dot' + (vReady ? ' on' : '');
+  $('fconn').textContent = !r.project ? 'Add FLOW_PROJECT_URL to .env' : r.chrome ? (r.busy ? 'Flow Chrome connected · generating…' : 'Flow Chrome connected') : 'Flow Chrome is not open';
+  $('open-chrome').style.display = r.chrome ? 'none' : '';
+  const sel = $('vchar');
+  if (sel.options.length - 1 !== r.characters.length) sel.innerHTML = '<option value="">None</option>' + r.characters.map((c) => `<option>${esc(c)}</option>`).join('');
+  $('vlog').textContent = $('log').textContent.split('\n').filter((l) => l.includes('[video]')).join('\n');
+  $('vlist').innerHTML = r.jobs.length ? r.jobs.map((j) => `
+    <div class="job">
+      <div class="job-head">
+        <div class="cap">${esc(j.prompt || j.scene)}</div>
+        <div class="right">
+          <span class="pill ${j.status}">${VLABEL[j.status] || j.status}</span>
+          ${j.status === 'failed' ? `<button onclick="vRetry('${esc(j.id)}')">Retry</button>` : ''}
+          ${j.status !== 'generating' ? `<button class="del" onclick="vDelete('${esc(j.id)}')">Delete</button>` : ''}
+        </div>
+      </div>
+      ${j.error ? `<div class="err">${esc(j.error)}</div>` : ''}
+      ${j.files?.length ? `<div class="clips">${j.files.map((f) => `<div class="clip"><video src="/clips/${encodeURIComponent(f.split('/').pop())}" controls muted preload="metadata"></video><button class="small" onclick="useForPost('${esc(f)}')">Use for post →</button></div>`).join('')}</div>` : ''}
+    </div>`).join('') : '<p class="empty">No videos yet.</p>';
+  vRefresh();
+}
+async function vRetry(id) { await post('/api/flow/retry', { id }); loadVideos(); }
+async function vDelete(id) {
+  if (!confirm('Delete this video from the list? (Downloaded clips stay in output/clips.)')) return;
+  const res = await post('/api/flow/delete', { id });
+  if (!res.ok) alert((await res.json()).error);
+  loadVideos();
+}
+loadVideos(); setInterval(loadVideos, 4000);
+</script>
+</body>
+</html>

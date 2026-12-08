@@ -1,0 +1,29 @@
+{
+  "name": "ai-influencer-automation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Instagram Reels auto-posting and Google Flow (Veo) clip generation",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "ig:whoami": "node instagram/whoami.js",
+    "ig:refresh-token": "node instagram/refresh-token.js",
+    "ig:check": "node instagram/post.js --dry-run",
+    "ig:post": "node instagram/post.js",
+    "ig:watch": "node instagram/post.js --watch",
+    "flow:chrome": "node veo-flow/open-chrome.js",
+    "flow:inspect": "node veo-flow/inspect.js",
+    "flow:test": "node veo-flow/generate.js --dry-run",
+    "flow:generate": "node veo-flow/generate.js",
+    "dashboard": "node dashboard/server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.10",
+    "playwright-core": "^1.65.2",
+    "ffmpeg-static": "^5.3.0"
+  }
+}
